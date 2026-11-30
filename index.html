@@ -89,25 +89,25 @@ input[type=text],textarea{width:100%;font:400 16px var(--texte);color:var(--prun
     <textarea id="remarque" rows="2" maxlength="200"></textarea>
     <p id="erreur" role="alert" hidden></p>
     <div class="envoi">
-      <a class="bouton" id="envoyer" target="_blank" rel="noopener" href="https://wa.me/2250749699058">Envoyer sur WhatsApp</a>
+      <a class="bouton" id="envoyer" target="_blank" rel="noopener" href="https://wa.me/2250584402902">Envoyer sur WhatsApp</a>
       <button type="button" class="secondaire" id="copier">Copier le message</button>
     </div>
     <p id="info" role="status" hidden></p>
     <textarea id="apercu" rows="8" readonly hidden aria-label="Message de commande"></textarea>
-    <p class="note">Ta commande est prise en compte quand le message est envoyé au <span class="numero">07 49 69 90 58</span>. Si WhatsApp ne s'ouvre pas, copie le message et envoie-le à ce numéro.</p>
+    <p class="note">Ta commande est prise en compte quand le message est envoyé au <span class="numero">05 84 40 29 02</span>. Si WhatsApp ne s'ouvre pas, copie le message et envoie-le à ce numéro.</p>
   </section>
 </div>
 </div>
 <div class="barre"><span id="resume">Panier vide</span><button type="button" id="voir">Voir ma commande</button></div>
 
 <script>
-const NUMERO='2250749699058';
+const NUMERO='2250584402902';
 const CATEGORIES=[
- {titre:'Nos formules',sous:'un plat + une boisson',articles:[
-  ['f1','Petite douceur',550,'Gaufre simple + Bissap',true],
-  ['f2','Duo corn dog',600,'2 corn dogs Nutella + Bissap',true],
-  ['f3','La Gourmande',700,'Gaufre Nutella + Menthe au lait',true],
-  ['f4','La Royale',1000,'Gaufre caramel beurre salé + Mojito',true]]},
+ {titre:'Choisis ton camp !',sous:'jus au choix, mojito +200 F',articles:[
+  ['m1','La Gour',1500,'Gaufre Nutella + Oreo, 2 corn dogs caramel beurre salé + KitKat, jus au choix',false],
+  ['m2','La Krou',1500,'Gaufre caramel beurre salé + Oreo, 2 corn dogs Nutella + KitKat, jus au choix',false],
+  ['m3','La Mandé',1500,'Gaufre Nutella + KitKat, 2 corn dogs caramel beurre salé + Oreo, jus au choix',false],
+  ['m4',"L'Akan",1500,'Gaufre caramel beurre salé + KitKat, 2 corn dogs Nutella + Oreo, jus au choix',false]]},
  {titre:'Gaufres',articles:[
   ['g1','Gaufre simple',400,'',true],['g2','Gaufre Nutella',500,'',true],['g3','Gaufre caramel beurre salé',600,'',true]]},
  {titre:'Corn dogs',sous:'par 2',articles:[
@@ -116,16 +116,17 @@ const CATEGORIES=[
   ['b1','Bissap',200,'',false],['b2','Menthe au lait',300,'',false],['b3','Mojito',500,'',false]]}
 ];
 const TOPPINGS={Oreo:200,KitKat:200};
+const JUS={Bissap:0,'Menthe au lait':0,Mojito:200};
 const PAIEMENTS=['Espèces','Wave','Orange Money','Moov Money','Djamo'];
 const ARTICLES={};
-CATEGORIES.forEach(c=>c.articles.forEach(([id,nom,prix,detail,topping])=>ARTICLES[id]={id,nom,prix,detail,topping,formule:id[0]==='f'}));
+CATEGORIES.forEach(c=>c.articles.forEach(([id,nom,prix,detail,topping])=>ARTICLES[id]={id,nom,prix,detail,topping,formule:id[0]==='m'}));
 
-let panier=[]; // {id, tops:[], q}
+let panier=[]; // {id, tops:[], jus, q}
 const $=s=>document.getElementById(s);
 const f=n=>String(n).replace(/\B(?=(\d{3})+$)/g,' ')+' F';
-const prixUnite=l=>ARTICLES[l.id].prix+l.tops.reduce((s,t)=>s+TOPPINGS[t],0);
+const prixUnite=l=>ARTICLES[l.id].prix+l.tops.reduce((s,t)=>s+TOPPINGS[t],0)+(JUS[l.jus]||0);
 const total=()=>panier.reduce((s,l)=>s+prixUnite(l)*l.q,0);
-const cle=l=>l.id+'|'+[...l.tops].sort().join(',');
+const cle=l=>l.id+'|'+[...l.tops].sort().join(',')+'|'+(l.jus||'');
 function fusionner(){const m=new Map();panier.forEach(l=>{const k=cle(l);if(m.has(k))m.get(k).q=Math.min(50,m.get(k).q+l.q);else m.set(k,l)});panier=[...m.values()]}
 
 function el(tag,attrs={},...enfants){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='onclick')e.onclick=v;else e.setAttribute(k,v)}e.append(...enfants);return e}
@@ -137,7 +138,7 @@ CATEGORIES.forEach(c=>{
     s.append(el('div',{class:'article'},info,el('span',{class:'prix'},f(a.prix)),
       el('button',{type:'button',class:'ajout',id:'add-'+id,'aria-label':'Ajouter '+a.nom,onclick:()=>{panier.push({id,tops:[],q:1});fusionner();rendre()}},'Ajouter')));
   });
-  if(c.titre!=='Boissons'&&c.titre!=='Nos formules')s.append(el('p',{class:'note'},'Toppings Oreo ou KitKat : +200 F, à choisir dans ta commande.'));
+  if(c.titre!=='Boissons'&&c.titre!=='Choisis ton camp !')s.append(el('p',{class:'note'},'Toppings Oreo ou KitKat : +200 F, à choisir dans ta commande.'));
   $('menu').append(s);
 });
 PAIEMENTS.forEach((p,i)=>{const r=el('input',{type:'radio',name:'paiement',id:'p'+i,value:p});$('paiements').append(el('label',{},r,el('span',{},p)))});
@@ -146,7 +147,7 @@ function message(){
   const paiement=document.querySelector('input[name=paiement]:checked');
   const m=['Bonjour La Gourmandise ! Voici ma précommande pour le vendredi 4 décembre.','','Nom : '+$('nom').value.trim(),''];
   panier.forEach(l=>{const a=ARTICLES[l.id];
-    let n=a.formule?'Formule '+a.nom+' ('+a.detail+')':a.nom;
+    let n=a.formule?'Formule '+a.nom+' ('+a.detail.replace(', jus au choix','')+'), jus : '+l.jus:a.nom;
     if(l.tops.length)n+=' avec '+l.tops.join(' et ');
     m.push('• '+l.q+' x '+n+' : '+f(prixUnite(l)*l.q))});
   m.push('','Total : '+f(total()),'Paiement : '+(paiement?paiement.value:''));
@@ -155,7 +156,9 @@ function message(){
   return m.join('\n');
 }
 function manque(){
-  if(!panier.length)return['Ajoute au moins un article.','add-f1'];
+  if(!panier.length)return['Ajoute au moins un article.','add-m1'];
+  const i=panier.findIndex(l=>ARTICLES[l.id].formule&&!l.jus);
+  if(i>=0)return['Choisis le jus de la formule '+ARTICLES[panier[i].id].nom+'.','jus-'+i+'-0'];
   if(!$('nom').value.trim())return['Écris ton nom.','nom'];
   if(!document.querySelector('input[name=paiement]:checked'))return['Choisis un moyen de paiement.','p0'];
   return null;
@@ -180,6 +183,8 @@ function rendre(){
       el('button',{type:'button',class:'rond secondaire',id:'plus-'+i,'aria-label':'Ajouter un '+a.nom,onclick:changer(1)},'+'));
     if(a.topping)Object.keys(TOPPINGS).forEach(t=>{const on=l.tops.includes(t);
       bas.append(el('button',{type:'button',class:'topping',id:'top-'+i+'-'+t,'aria-pressed':String(on),onclick:()=>{l.tops=on?l.tops.filter(x=>x!==t):[...l.tops,t].sort();fusionner();rendre()}},(on?'✓ ':'+ ')+t))});
+    if(a.formule)Object.keys(JUS).forEach((j,k)=>{const on=l.jus===j;
+      bas.append(el('button',{type:'button',class:'topping',id:'jus-'+i+'-'+k,'aria-pressed':String(on),onclick:()=>{l.jus=j;fusionner();rendre()}},(on?'✓ ':'')+j+(JUS[j]?' +'+f(JUS[j]):'')))});
     const titre=el('span',{},a.nom);
     z.append(el('div',{class:'ligne'},el('div',{class:'haut'},titre,el('span',{class:'prix'},f(prixUnite(l)*l.q))),bas));
   });
@@ -196,11 +201,11 @@ $('envoyer').onclick=ev=>{if(!verifier()){ev.preventDefault();return}
 $('copier').onclick=()=>{if(!verifier())return;const t=message();
   const secours=()=>{$('apercu').value=t;$('apercu').hidden=false;$('apercu').select();$('info').textContent='Sélectionne le texte ci-dessous et copie-le.';$('info').hidden=false};
   if(!navigator.clipboard)return secours();
-  navigator.clipboard.writeText(t).then(()=>{$('info').textContent='Message copié. Envoie-le au 07 49 69 90 58.';$('info').hidden=false},secours)};
+  navigator.clipboard.writeText(t).then(()=>{$('info').textContent='Message copié. Envoie-le au 05 84 40 29 02.';$('info').hidden=false},secours)};
 $('voir').onclick=()=>$('commande').scrollIntoView();
 ['nom','heure','remarque','paiements'].forEach(i=>$(i).addEventListener('input',majEnvoi));
 try{const s=JSON.parse(localStorage.getItem('gourmandise'));if(s){
-  panier=(s.panier||[]).filter(l=>ARTICLES[l.id]&&l.q>0&&Array.isArray(l.tops)&&l.tops.every(t=>t in TOPPINGS));
+  panier=(s.panier||[]).filter(l=>ARTICLES[l.id]&&l.q>0&&Array.isArray(l.tops)&&l.tops.every(t=>t in TOPPINGS)&&(!l.jus||l.jus in JUS));
   ['nom','heure','remarque'].forEach(k=>$(k).value=s[k]||'');
   const r=[...document.querySelectorAll('input[name=paiement]')].find(x=>x.value===s.paiement);if(r)r.checked=true}}catch(e){}
 rendre();
