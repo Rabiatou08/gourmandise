@@ -136,7 +136,7 @@ CATEGORIES.forEach(c=>{
   c.articles.forEach(([id])=>{const a=ARTICLES[id];
     const info=el('div',{},el('b',{},a.nom));if(a.detail)info.append(el('span',{},a.detail));
     s.append(el('div',{class:'article'},info,el('span',{class:'prix'},f(a.prix)),
-      el('button',{type:'button',class:'ajout',id:'add-'+id,'aria-label':'Ajouter '+a.nom,onclick:()=>{panier.push({id,tops:[],q:1});fusionner();rendre()}},'Ajouter')));
+      el('button',{type:'button',class:'ajout',id:'add-'+id,'aria-label':'Ajouter '+a.nom,onclick:()=>{panier.push({id,tops:[],q:1,jus:a.formule?'Bissap':''});fusionner();rendre()}},'Ajouter')));
   });
   if(c.titre!=='Boissons'&&c.titre!=='Choisis ton camp !')s.append(el('p',{class:'note'},'Toppings Oreo ou KitKat : +200 F, à choisir dans ta commande.'));
   $('menu').append(s);
@@ -206,6 +206,7 @@ $('voir').onclick=()=>$('commande').scrollIntoView();
 ['nom','heure','remarque','paiements'].forEach(i=>$(i).addEventListener('input',majEnvoi));
 try{const s=JSON.parse(localStorage.getItem('gourmandise'));if(s){
   panier=(s.panier||[]).filter(l=>ARTICLES[l.id]&&l.q>0&&Array.isArray(l.tops)&&l.tops.every(t=>t in TOPPINGS)&&(!l.jus||l.jus in JUS));
+  panier.forEach(l=>{if(ARTICLES[l.id].formule&&!l.jus)l.jus='Bissap'});
   ['nom','heure','remarque'].forEach(k=>$(k).value=s[k]||'');
   const r=[...document.querySelectorAll('input[name=paiement]')].find(x=>x.value===s.paiement);if(r)r.checked=true}}catch(e){}
 rendre();
