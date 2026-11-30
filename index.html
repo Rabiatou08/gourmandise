@@ -6,6 +6,7 @@
 <style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <title>La Gourmandise Commandes</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Pacifico&display=swap">
 <style>
 /* Mise en page : menu à gauche, commande à droite ; une colonne + barre de total sur téléphone. */
@@ -60,7 +61,7 @@ input[type=text],input[type=tel],textarea{width:100%;font:400 16px var(--texte);
 .envoi .bouton{padding:13px;font-size:1.05rem}
 #erreur{color:#a30030;font-weight:600;margin:12px 0 0}
 #info{font-weight:500;margin:10px 0 0}
-.numero{user-select:all;font-weight:700;white-space:nowrap}
+.numero{color:var(--rose);font-weight:700;white-space:nowrap}
 .barre{position:fixed;left:0;right:0;bottom:0;background:var(--prune);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));font-weight:600}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
@@ -96,7 +97,7 @@ input[type=text],input[type=tel],textarea{width:100%;font:400 16px var(--texte);
     </div>
     <p id="info" role="status" hidden></p>
     <textarea id="apercu" rows="8" readonly hidden aria-label="Message de commande"></textarea>
-    <p class="note">Ta commande est prise en compte quand le message est envoyé au <span class="numero">05 84 40 29 02</span>. Si WhatsApp ne s'ouvre pas, copie le message et envoie-le à ce numéro.</p>
+    <p class="note">Ta commande est prise en compte quand le message est envoyé au <a class="numero" id="lien-numero" target="_blank" rel="noopener" href="https://wa.me/2250584402902">05 84 40 29 02</a>. Si le bouton ne marche pas, touche ce numéro pour ouvrir WhatsApp, ou copie le message et envoie-le.</p>
   </section>
 </div>
 </div>
@@ -168,6 +169,7 @@ function manque(){
 }
 function majEnvoi(){
   $('envoyer').href='https://wa.me/'+NUMERO+'?text='+encodeURIComponent(message());
+  $('lien-numero').href=manque()?'https://wa.me/'+NUMERO:$('envoyer').href;
   $('erreur').hidden=$('info').hidden=$('apercu').hidden=true;
 }
 
@@ -199,6 +201,7 @@ function verifier(){const e=manque();if(!e)return true;$('erreur').textContent=e
 $('envoyer').onclick=ev=>{if(!verifier()){ev.preventDefault();return}
   aVider=true;
   $('info').textContent='Appuie sur « Envoyer » dans WhatsApp pour valider ta commande.';$('info').hidden=false};
+$('lien-numero').onclick=()=>{if(!manque())aVider=true};
 $('copier').onclick=()=>{if(!verifier())return;const t=message();
   const secours=()=>{$('apercu').value=t;$('apercu').hidden=false;$('apercu').select();$('info').textContent='Sélectionne le texte ci-dessous et copie-le.';$('info').hidden=false};
   if(!navigator.clipboard)return secours();
