@@ -59,6 +59,11 @@ input[type=text],input[type=tel],textarea{width:100%;font:400 16px var(--texte);
 .paiements input:focus-visible+span{outline:3px solid var(--rose);outline-offset:2px}
 .envoi{display:grid;gap:8px;margin-top:16px}
 .envoi .bouton{padding:13px;font-size:1.05rem}
+#cadeau{text-align:center;border:3px dashed var(--rose)}
+#cadeau p{margin:10px 0}
+#cadeau button{margin-top:4px}
+label.case{display:flex;gap:10px;align-items:center;cursor:pointer}
+label.case input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--rose)}
 #erreur{color:#a30030;font-weight:600;margin:12px 0 0}
 #info{font-weight:500;margin:10px 0 0}
 .numero{color:var(--rose);font-weight:700;white-space:nowrap}
@@ -73,10 +78,18 @@ input[type=text],input[type=tel],textarea{width:100%;font:400 16px var(--texte);
 <header>
   <h1>La Gourmandise</h1>
   <div class="quand">Vendredi 4 décembre · ESATIC</div>
-  <p>Précommande ici et retire ta commande à notre stand.</p>
+  <p>Précommande ici : retrait à notre stand ou livraison.</p>
 </header>
 <div class="grille">
-  <main id="menu"></main>
+  <main id="menu">
+    <section id="cadeau" aria-labelledby="t-cadeau">
+      <h2 id="t-cadeau">🎁 Faites plaisir avec La Gourmandise</h2>
+      <p><b>Les amis, on livre partout ! 🛵</b></p>
+      <p>On vous prépare aussi des <b>box gourmandes avec un petit mot</b> 💌 pour votre sœur, votre frère, vos amis, votre filleul(e), votre parrain ou votre marraine.</p>
+      <p>Le mot est facultatif. Pas d'inspiration ? <b>On vous aide à l'écrire.</b> 💕</p>
+      <button type="button" id="faire-box">Offrir une box</button>
+    </section>
+  </main>
   <section id="commande" aria-labelledby="t-commande">
     <h2 id="t-commande">Ta commande</h2>
     <div id="lignes"></div>
@@ -86,7 +99,19 @@ input[type=text],input[type=tel],textarea{width:100%;font:400 16px var(--texte);
     <label for="tel">Ton numéro (on t'appelle quand c'est prêt)</label>
     <input type="tel" id="tel" autocomplete="tel" maxlength="20" placeholder="Ex. 07 00 00 00 00">
     <fieldset><legend>Paiement</legend><div class="paiements" id="paiements"></div></fieldset>
-    <label for="heure">Heure de passage au stand (facultatif)</label>
+    <label class="case"><input type="checkbox" id="box">C'est une box à offrir 🎁</label>
+    <div id="champs-box" hidden>
+      <label for="pour">Nom de la personne</label>
+      <input type="text" id="pour" maxlength="60">
+    </div>
+    <label for="lieu" id="l-lieu">Lieu de livraison (vide si tu retires au stand)</label>
+    <input type="text" id="lieu" maxlength="120">
+    <div id="champs-mot" hidden>
+      <label for="mot">Ton petit mot (facultatif)</label>
+      <textarea id="mot" rows="3" maxlength="300"></textarea>
+      <label class="case"><input type="checkbox" id="aide">Aidez-moi à écrire le mot</label>
+    </div>
+    <label for="heure">Heure souhaitée (facultatif)</label>
     <input type="text" id="heure" maxlength="30" placeholder="Ex. 12h30">
     <label for="remarque">Remarque (facultatif)</label>
     <textarea id="remarque" rows="2" maxlength="200"></textarea>
@@ -154,7 +179,14 @@ function message(){
     if(l.tops.length)n+=' avec '+l.tops.join(' et ');
     m.push('• '+l.q+' x '+n+' : '+f(prixUnite(l)*l.q))});
   m.push('','Total : '+f(total()),'Paiement : '+(paiement?paiement.value:''));
-  if($('heure').value.trim())m.push('Passage au stand : '+$('heure').value.trim());
+  const v=i=>$(i).value.trim();
+  if($('box').checked){
+    m.push('','Box à offrir à : '+v('pour'),'Où trouver la personne : '+v('lieu'));
+    if(v('mot'))m.push('Petit mot : '+v('mot'));
+    if($('aide').checked)m.push('Aidez-moi pour le mot.');
+    m.push('');
+  }else m.push(v('lieu')?'Livraison : '+v('lieu'):'Retrait au stand');
+  if($('heure').value.trim())m.push('Heure souhaitée : '+$('heure').value.trim());
   if($('remarque').value.trim())m.push('Remarque : '+$('remarque').value.trim());
   return m.join('\n');
 }
@@ -164,6 +196,8 @@ function manque(){
   if(i>=0)return['Choisis le jus de la formule '+ARTICLES[panier[i].id].nom+'.','jus-'+i+'-0'];
   if(!$('nom').value.trim())return['Écris ton nom.','nom'];
   if(!/^((\+|00)225)?0\d{9}$/.test($('tel').value.replace(/[\s.-]/g,'')))return['Écris ton numéro à 10 chiffres.','tel'];
+  if($('box').checked&&!$('pour').value.trim())return['Écris le nom de la personne qui reçoit la box.','pour'];
+  if($('box').checked&&!$('lieu').value.trim())return['Indique où trouver cette personne.','lieu'];
   if(!document.querySelector('input[name=paiement]:checked'))return['Choisis un moyen de paiement.','p0'];
   return null;
 }
@@ -207,19 +241,26 @@ $('copier').onclick=()=>{if(!verifier())return;const t=message();
   if(!navigator.clipboard)return secours();
   navigator.clipboard.writeText(t).then(()=>{aVider=true;$('info').textContent='Message copié. Envoie-le au 05 84 40 29 02.';$('info').hidden=false},secours)};
 $('voir').onclick=()=>$('commande').scrollIntoView();
-['nom','tel','heure','remarque','paiements'].forEach(i=>$(i).addEventListener('input',majEnvoi));
+['nom','tel','heure','remarque','paiements','lieu','pour','mot','aide'].forEach(i=>$(i).addEventListener('input',majEnvoi));
 // Le panier se vide au retour sur la page après l'envoi ou la copie du message.
+function majBox(){const b=$('box').checked;
+  $('champs-box').hidden=$('champs-mot').hidden=!b;
+  $('l-lieu').textContent=b?'Où trouver cette personne ?':'Lieu de livraison (vide si tu retires au stand)'}
+$('box').addEventListener('change',()=>{majBox();majEnvoi()});
+$('faire-box').onclick=()=>{$('box').checked=true;majBox();majEnvoi();$('commande').scrollIntoView()};
 let aVider=false;
 function vider(){
-  const avant={panier,heure:$('heure').value,remarque:$('remarque').value};
-  aVider=false;panier=[];$('heure').value=$('remarque').value='';rendre();
+  const textes=['heure','remarque','lieu','pour','mot'],cases=['box','aide'];
+  const avant={panier,t:textes.map(i=>$(i).value),c:cases.map(i=>$(i).checked)};
+  aVider=false;panier=[];textes.forEach(i=>$(i).value='');cases.forEach(i=>$(i).checked=false);majBox();rendre();
   $('info').textContent='Ton panier a été vidé. Message pas envoyé ? ';
-  $('info').append(el('button',{type:'button',class:'secondaire',id:'reprendre',onclick:()=>{panier=avant.panier;$('heure').value=avant.heure;$('remarque').value=avant.remarque;rendre()}},'Reprendre ma commande'));
+  $('info').append(el('button',{type:'button',class:'secondaire',id:'reprendre',onclick:()=>{panier=avant.panier;textes.forEach((i,k)=>$(i).value=avant.t[k]);cases.forEach((i,k)=>$(i).checked=avant.c[k]);majBox();rendre()}},'Reprendre ma commande'));
   $('info').hidden=false;
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&aVider)vider()});
 window.addEventListener('pageshow',e=>{if(e.persisted&&aVider)vider()});
 try{localStorage.removeItem('gourmandise')}catch(e){}
+majBox();
 rendre();
 </script>
 </body>
